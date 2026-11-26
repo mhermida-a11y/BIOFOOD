@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biofood × Fithub — Pedido</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tomador de pedido institucional, claro y rápido, como el de ETICOS.
+   IDEA: la bandeja de una máquina vending: filas de productos con su precio y un contador.
+   PICTURE: el propio catálogo con fotos de producto es la imagen.
+   COLOUR and TYPE: naranja #FF4900 + verde oscuro #14331A; Fraunces para títulos, Inter para el resto.
+   LAYOUT: barra superior fija, encabezado con datos del pedido, menú lateral por categoría, rejilla de tarjetas, barra de pedido abajo. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#F6F4EF,#0E1A11);--paper:light-dark(#FFFFFF,#16261A);--ink:light-dark(#14331A,#ECEFE8);--soft:light-dark(#4F6354,#A9B8AC);
+ --line:light-dark(#E4E1D8,#28402D);--brand:#FF4900;--brand-ink:light-dark(#D83C00,#FF7A45);--green:light-dark(#14331A,#9FD3A8);
+ --tint:light-dark(#FFEDE4,#3A1E12);--solid:light-dark(#14331A,#FF4900);--barbg:light-dark(#14331A,#0A140C);--gtint:light-dark(#E7EFE8,#1E3424);--shadow:0 1px 2px rgba(20,51,26,.06),0 8px 24px rgba(20,51,26,.07);--r:14px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:130px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:90px}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0;color:var(--green);text-wrap:balance}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+/* top bar */
+.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.mark .logo{width:34px;height:34px;border-radius:10px;background:var(--solid);color:#fff;display:grid;place-items:center;font-family:'Fraunces',serif;font-size:18px}
+.mark small{display:block;font-weight:500;color:var(--soft);font-size:12px}
+.search{position:relative;flex:1 1 220px;max-width:380px}
+.search input{width:100%;height:42px;padding:0 36px 0 38px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-size:16px}
+.search input:focus{border-color:var(--brand);outline:none}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--soft)}
+.search .x{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:var(--line);cursor:pointer;display:none}
+.search.has .x{display:block}
+.cartbtn{position:relative;margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--brand);color:#fff;cursor:pointer;display:grid;place-items:center}
+.cartbtn svg{width:20px;height:20px}
+.badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#14331A;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid var(--bg)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none;width:100%}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);cursor:pointer;font-size:13px;font-weight:600;color:var(--soft)}
+.chip.on{background:var(--solid);border-color:var(--solid);color:#fff}
+.chip.seco{border-style:dashed}
+/* hero */
+.hero{padding:28px 0 12px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.eyebrow{display:inline-block;background:var(--tint);color:var(--brand-ink);font-weight:600;font-size:13px;padding:5px 12px;border-radius:999px;margin-bottom:12px}
+.hero h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05}
+.lead{color:var(--soft);font-size:16px;max-width:60ch;margin:12px 0 18px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.stat b{display:block;font-family:'Fraunces',serif;font-size:26px;color:var(--brand-ink);line-height:1.1}
+.stat span{font-size:12px;color:var(--soft)}
+.conds{margin-top:14px;font-size:13px;color:var(--soft);display:grid;gap:4px}
+.conds b{color:var(--ink)}
+.form{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.form h2{font-size:22px}.form .sub{color:var(--soft);font-size:13px;margin:4px 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:600;color:var(--soft)}
+.field.req label::after{content:" *";color:var(--brand-ink)}
+.field input,.field textarea{height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.field textarea{height:64px;padding:10px 12px;resize:vertical}
+.field input:focus,.field textarea:focus{border-color:var(--brand);outline:none}
+.field.err input{border-color:#D92D20}
+/* layout */
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;padding:12px 0 40px}
+.side{position:sticky;top:132px;align-self:start;display:flex;flex-direction:column;gap:2px}
+.side .h{font-size:12px;font-weight:700;color:var(--soft);padding:6px 10px}
+.side a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14px}
+.side a:hover,.side a.on{background:var(--gtint)}
+.side a .n{color:var(--soft);font-size:12px}
+.sec{margin-bottom:28px}
+.sechead{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--green);padding-bottom:8px;margin-bottom:14px}
+:root[data-theme=dark] .sechead{border-color:var(--brand)}
+.sechead h2{font-size:28px}.sechead span{color:var(--soft);font-size:13px}
+.sub-t{font-weight:700;font-size:14px;color:var(--soft);margin:16px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+/* card */
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,box-shadow .15s}
+.card.sel{border-color:var(--brand);box-shadow:0 0 0 3px var(--tint)}
+.cimg{position:relative;aspect-ratio:4/3;background:#fff;display:grid;place-items:center}
+.cimg img{width:100%;height:100%;object-fit:contain;padding:10px}
+.noimg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(160deg,var(--gtint),var(--tint));color:var(--green);text-align:center;padding:12px}
+.noimg b{font-family:'Fraunces',serif;font-size:20px;line-height:1.1}
+.noimg span{font-size:12px;color:var(--soft)}
+.pill{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#FBEEDD;color:#8A4F12}
+.topb{position:absolute;right:8px;top:8px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--brand);color:#fff}
+.cbody{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.name{font-weight:600;font-size:14px;line-height:1.3}
+.brand{font-size:12px;color:var(--soft)}
+.price{display:flex;align-items:baseline;gap:6px}
+.price b{font-family:'Fraunces',serif;font-size:22px;color:var(--brand-ink);white-space:nowrap}
+.price span{font-size:11px;color:var(--soft)}
+.codes{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--soft)}
+.codes b{color:var(--ink);font-weight:600}
+.foot{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:auto;padding-top:8px;border-top:1px dashed var(--line)}
+.vida{font-size:12px;color:var(--soft);white-space:nowrap}.vida b{color:var(--ink)}
+.step{display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--bg)}
+.step button{width:36px;height:36px;border:0;background:transparent;font-size:18px;cursor:pointer;color:var(--green)}
+.step button:hover{background:var(--gtint)}
+.step input{flex:1;width:44px;height:36px;border:0;background:transparent;text-align:center;font-size:16px;font-weight:600;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{display:none}
+.card.sel .step{border-color:var(--brand)}
+.empty{display:none;text-align:center;color:var(--soft);padding:40px 0}
+/* cart bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--barbg);color:#fff;border-top:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:10px;padding-block:12px;flex-wrap:wrap}
+.bar .sum{font-size:14px}.bar .sum b{font-size:16px}
+.bar .tot{font-family:'Fraunces',serif;font-size:20px;white-space:nowrap}
+.btn{height:44px;padding:0 18px;border-radius:999px;border:0;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.acc{background:var(--brand);color:#fff}.btn.ghost{background:transparent;color:inherit;border:1.5px solid currentColor;opacity:.85}
+.btn.out{background:#fff;color:#14331A}
+.bar .sp{flex:1}
+/* drawer */
+.ov{position:fixed;inset:0;background:rgba(10,20,12,.45);z-index:60;display:none}
+.ov.show{display:block}
+.drawer{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);background:var(--paper);display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dh h3{font-size:22px}
+.close{width:40px;height:40px;border-radius:50%;border:0;background:var(--line);cursor:pointer}
+.dsum{display:flex;gap:16px;padding:10px 18px;background:var(--gtint);font-size:14px}
+.dlist{flex:1;overflow:auto;padding:8px 18px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.drow .n{font-size:13px;font-weight:600}.drow .m{font-size:12px;color:var(--soft)}
+.drow .r{text-align:right;font-size:13px;white-space:nowrap}
+.drow .rm{border:0;background:none;color:var(--brand-ink);cursor:pointer;font-size:12px;padding:0}
+.dempty{padding:40px 18px;text-align:center;color:var(--soft)}
+.dact{display:flex;gap:8px;padding:14px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.dact .btn{flex:1}
+.dact .ghost{color:var(--ink)}
+/* modal */
+.mov{position:fixed;inset:0;background:rgba(10,20,12,.55);z-index:70;display:none;align-items:center;justify-content:center;padding:16px}
+.mov.show{display:flex}
+.modal{background:var(--paper);border-radius:18px;max-width:520px;width:100%;padding:24px;max-height:90vh;overflow:auto}
+.modal h3{font-size:24px;margin:6px 0}
+.ok{width:48px;height:48px;border-radius:50%;background:var(--gtint);color:var(--green);display:grid;place-items:center;font-size:24px;font-weight:700}
+.msub{color:var(--soft);font-size:14px;margin-bottom:14px}
+.stp{display:flex;gap:12px;margin:12px 0}.stp .k{flex:none;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.copy{display:flex;gap:8px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
+.copy .v{flex:1;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.copy button{flex:none;height:34px;padding:0 12px;border-radius:8px;border:0;background:var(--solid);color:#fff;cursor:pointer;font-weight:600}
+.mclose{display:flex;justify-content:flex-end;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.wa{position:fixed;right:16px;bottom:96px;z-index:44;display:flex;align-items:center;gap:8px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;padding:10px 14px;box-shadow:var(--shadow);font-size:13px;font-weight:600}
+.wa svg{width:20px;height:20px}
+footer{border-top:1px solid var(--line);padding:20px 0 30px;color:var(--soft);font-size:12px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.layout{grid-template-columns:1fr}.side{display:none}}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cbody{padding:10px}.price b{font-size:19px}
+ .bar .wrap{gap:8px}.bar .btn{flex:1 1 40%;padding:0 10px}#b-clear{display:none}.bar .tot{margin-left:auto}.bar .sum{width:auto}.bar .sp{display:none}.wa span{display:none}.mark small{display:none}.cartbtn{margin-left:0}.search{order:3;flex-basis:100%;max-width:none}}
+@media(max-width:600px){.wa{bottom:128px;padding:10px}body{padding-bottom:130px}.toast{bottom:136px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<header class="top">
+ <div class="wrap">
+  <div class="mark"><div class="logo">B</div><div>Biofood × Fithub<small>Portafolio vending colegios</small></div></div>
+  <div class="search" id="sbox">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+   <input id="q" type="search" placeholder="Buscar producto, marca, SKU o EAN" aria-label="Buscar">
+   <button class="x" id="qx" type="button" aria-label="Limpiar búsqueda">✕</button>
+  </div>
+  <button class="cartbtn" id="cartbtn" type="button" aria-label="Ver pedido">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+   <span class="badge" id="badge">0</span>
+  </button>
+  <div class="chips" id="chips" role="tablist" aria-label="Filtros"></div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section class="hero">
+  <div>
+   <div class="eyebrow">Portafolio institucional · Toma de pedido</div>
+   <h1>Elige lo que quieres vender en tus máquinas</h1>
+   <p class="lead">Snacks saludables seleccionados para vending en colegios: empaque individual, almacenamiento en seco y vida útil larga. Marca las cantidades, revisa tu pedido y descárgalo en Excel para enviarlo a Fithub.</p>
+   <div class="stats">
+    <div class="stat"><b id="s-refs">0</b><span>Referencias</span></div>
+    <div class="stat"><b id="s-cats">0</b><span>Categorías</span></div>
+    <div class="stat"><b>100%</b><span>Producto seco</span></div>
+   </div>
+   <div class="conds">
+    <div><b>Precios:</b> por unidad, con IVA incluido. Lista vigente a noviembre de 2026.</div>
+    <div><b>Pago:</b> de contado (anticipado) en los primeros pedidos.</div>
+    <div><b>Despacho:</b> desde CEDI Fithub.</div>
+    <div><b>Más vendido</b> = referencia con alta rotación en las tiendas Fithub de Barranquilla.</div>
+   </div>
+  </div>
+  <form class="form" id="form" novalidate>
+   <h2>Datos del pedido</h2>
+   <div class="sub">Completa estos datos antes de descargar el pedido.</div>
+   <div class="grid2">
+    <div class="field req"><label for="f-nombre">Nombre de quien pide</label><input id="f-nombre" autocomplete="name" placeholder="Ej. Pedro Noguera"></div>
+    <div class="field req"><label for="f-tel">Teléfono</label><input id="f-tel" type="tel" inputmode="tel" placeholder="Ej. 300 000 0000"></div>
+    <div class="field req full"><label for="f-dest">Colegio o máquina de destino</label><input id="f-dest" placeholder="Ej. Colegio San José – máquina 1"></div>
+    <div class="field"><label for="f-fecha">Fecha</label><input id="f-fecha" type="date"></div>
+    <div class="field"><label for="f-entrega">Fecha de entrega deseada</label><input id="f-entrega" type="date"></div>
+    <div class="field full"><label for="f-obs">Observaciones</label><textarea id="f-obs" placeholder="Horario de recibo, persona que recibe, etc."></textarea></div>
+   </div>
+  </form>
+ </section>
+
+ <div class="layout">
+  <nav class="side" id="side" aria-label="Categorías"></nav>
+  <div id="content"></div>
+ </div>
+ <div class="empty" id="empty">No encontramos productos con ese filtro.</div>
+ <footer>
+  <b>Biofood Service S.A.S. × Fithub</b> · Portafolio institucional de pedido · Precios sujetos a disponibilidad de inventario.<br>
+  Las fotos son de referencia. Si una imagen no carga, el producto sigue disponible.
+ </footer>
+</main>
+
+<div class="bar">
+ <div class="wrap">
+  <div class="sum"><b id="b-refs">0</b> referencias · <b id="b-units">0</b> unidades</div>
+  <div class="tot" id="b-total">$0</div>
+  <div class="sp"></div>
+  <button class="btn ghost" id="b-clear" type="button">Limpiar</button>
+  <button class="btn out" id="b-view" type="button">Ver pedido</button>
+  <button class="btn acc" id="b-excel" type="button">Descargar Excel</button>
+ </div>
+</div>
+
+<a class="wa" href="https://wa.me/573015447307?text=Hola%2C%20tengo%20una%20duda%20sobre%20mi%20pedido%20del%20portafolio%20Biofood%20x%20Fithub." target="_blank" rel="noopener">
+ <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.29-1.39a9.9 9.9 0 004.75 1.21h.01c5.46 0 9.9-4.45 9.9-9.91C21.96 6.45 17.5 2 12.04 2zm4.52 11.87c-.25-.12-1.46-.72-1.68-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.79.97-.14.16-.29.18-.54.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.7-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.24-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.43.06-.66.31-.23.25-.86.85-.86 2.06s.89 2.4 1.01 2.56c.12.16 1.75 2.67 4.24 3.74.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.46-.6 1.67-1.17.21-.58.21-1.07.14-1.17-.06-.11-.22-.17-.47-.29z"/></svg>
+ <span>¿Dudas? WhatsApp 301 544 7307</span>
+</a>
+
+<div class="ov" id="ov">
+ <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle">
+  <div class="dh"><h3 id="dtitle">Tu pedido</h3><button class="close" id="dclose" type="button" aria-label="Cerrar">✕</button></div>
+  <div class="dsum"><div><b id="d-refs">0</b> referencias</div><div><b id="d-units">0</b> unidades</div><div>Total <b id="d-total">$0</b></div></div>
+  <div class="dlist" id="dlist"></div>
+  <div class="dempty" id="dempty">Aún no has agregado productos.<br>Usa los botones + en cada tarjeta.</div>
+  <div class="dact">
+   <button class="btn ghost" id="d-clear" type="button">Limpiar</button>
+   <button class="btn acc" id="d-excel" type="button">Descargar Excel</button>
+  </div>
+ </aside>
+</div>
+
+<div class="mov" id="mov">
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="ok">✓</div>
+  <h3 id="mtitle">Tu Excel está listo</h3>
+  <div class="msub" id="msub">Faltan 2 pasos para que el pedido llegue a Fithub.</div>
+  <div class="stp"><div class="k">1</div><div>Crea un correo nuevo para:
+   <div class="copy"><div class="v" id="m-emails">mhermida@fithub.com.co, dvarela@fithub.com.co</div><button type="button" data-copy="m-emails">Copiar</button></div></div></div>
+  <div class="stp"><div class="k">2</div><div>Adjunta el Excel y pega este mensaje:
+   <div class="copy"><div class="v" id="m-msg"></div><button type="button" data-copy="m-msg">Copiar</button></div></div></div>
+  <div class="mclose"><button class="btn acc" id="mclose" type="button">Entendido</button></div>
+ </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const PRODUCTS = [{"id": 7197, "nombre": "Galletas de Almendra - Damar Snacks 70 g", "marca": "Damar Snacks", "categoria": "Galletería", "sub": "Galletas", "almacenaje": "Seco", "sku": "79181939", "ean": "7700505196972", "vida": 180, "precio": 6800, "iva": 5, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/be351c8d-a0a6-4d02-813b-23725062ba62.jpg"}, {"id": 8602, "nombre": "Mini Galletas de Avena - Piccolini x 25 g", "marca": "Piccolini", "categoria": "Galletería", "sub": "Galletas", "almacenaje": "Seco", "sku": "89100387", "ean": "7708945410337", "vida": 150, "precio": 3860, "iva": 0, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/d0abc1b4-e1fa-42d6-ad14-4f85de63b630.jpg"}, {"id": 4412, "nombre": "Mini Cookies sin Azúcar - Spiga x 30 g", "marca": "Spiga", "categoria": "Galletería", "sub": "Galletas", "almacenaje": "Seco", "sku": "79074520", "ean": "7709498802006", "vida": 120, "precio": 3690, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/79074520_WSh9eNU.jpg"}, {"id": 7295, "nombre": "Mini Cookies sin Azúcar Vainilla - Spiga x 30 g", "marca": "Spiga", "categoria": "Galletería", "sub": "Galletas", "almacenaje": "Seco", "sku": "79182038", "ean": "7709498802037", "vida": null, "precio": 3420, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/df4f08a4-f25d-4cba-9568-4a9c8934b3ff.jpg"}, {"id": 8180, "nombre": "Mini Galletas Avena y Canela - UAU x 30 g", "marca": "UAU", "categoria": "Galletería", "sub": "Galletas", "almacenaje": "Seco", "sku": "79182969", "ean": "7709445467449", "vida": 365, "precio": 3150, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/341004c3-a798-4810-a422-b3a96dcd5f56.jpg"}, {"id": 8178, "nombre": "Mini Galletas Chocolate - UAU x 30 g", "marca": "UAU", "categoria": "Galletería", "sub": "Galletas", "almacenaje": "Seco", "sku": "79182967", "ean": "7709445467425", "vida": 730, "precio": 3150, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/f95dc4c9-893d-46bb-bf72-cf48858ba4c9.jpg"}, {"id": 1156, "nombre": "Galleta Chocolate - Vitad x 30 g", "marca": "Vitad", "categoria": "Galletería", "sub": "Galletas", "almacenaje": "Seco", "sku": "89022665", "ean": "7709438617882", "vida": 90, "precio": 3330, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89022665.jpg"}, {"id": 1159, "nombre": "Galleta Vainilla - Vitad x 30 g", "marca": "Vitad", "categoria": "Galletería", "sub": "Galletas", "almacenaje": "Seco", "sku": "89022658", "ean": "7709438617899", "vida": 90, "precio": 3330, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89022658.jpg"}, {"id": 4601, "nombre": "Galleta de Avena - Vitad x 30 g", "marca": "Vitad", "categoria": "Galletería", "sub": "Galletas", "almacenaje": "Seco", "sku": "79076104", "ean": "7707823644154", "vida": 270, "precio": 3330, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/79076104.jpg"}, {"id": 7202, "nombre": "Galletas de Arroz Arándanos x2 - Damar Snacks 70 g", "marca": "Damar Snacks", "categoria": "Galletería", "sub": "Galletas de arroz", "almacenaje": "Seco", "sku": "79181944", "ean": "7709229192482", "vida": 180, "precio": 5220, "iva": 5, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/587d44a6-d71e-46ad-97f9-073f3c82d2f8.jpg"}, {"id": 4389, "nombre": "Galleta de Arroz con Arándanos - Fithub x 50 g", "marca": "Fithub", "categoria": "Galletería", "sub": "Galletas de arroz", "almacenaje": "Seco", "sku": "79074346", "ean": "7708580120103", "vida": 90, "precio": 4860, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/79074347.jpg"}, {"id": 4390, "nombre": "Galleta de Arroz con Chips de Chocolate - Fithub x 50 g", "marca": "Fithub", "categoria": "Galletería", "sub": "Galletas de arroz", "almacenaje": "Seco", "sku": "79074353", "ean": "7708580120295", "vida": 90, "precio": 5220, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/79074353.jpg"}, {"id": 4388, "nombre": "Galleta de Arroz sabor Vainilla - Fithub x 50 g", "marca": "Fithub", "categoria": "Galletería", "sub": "Galletas de arroz", "almacenaje": "Seco", "sku": "79074339", "ean": "7708580120011", "vida": 90, "precio": 3600, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/79074339.jpg"}, {"id": 7479, "nombre": "Chicharrín BBQ - Bencos x 40 g", "marca": "Bencos", "categoria": "Pasabocas", "sub": "Chicharrones", "almacenaje": "Seco", "sku": "79182226", "ean": "7709990603194", "vida": 180, "precio": 3420, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/8bc779ee-e573-430b-a0d0-5f9dc6e4e310.jpg"}, {"id": 7480, "nombre": "Chicharrín Jalapeño - Bencos x 40 g", "marca": "Bencos", "categoria": "Pasabocas", "sub": "Chicharrones", "almacenaje": "Seco", "sku": "79182227", "ean": "7709990603101", "vida": 180, "precio": 3420, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/a98df436-138b-4311-a6dd-5447cfb6f424.jpg"}, {"id": 7481, "nombre": "Chicharrín Limón - Bencos x 40 g", "marca": "Bencos", "categoria": "Pasabocas", "sub": "Chicharrones", "almacenaje": "Seco", "sku": "79182228", "ean": "7709167231526", "vida": 180, "precio": 3420, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/4650a31f-b418-4ef6-97d2-72d88faefc2a.jpg"}, {"id": 7477, "nombre": "Chicharrín Natural - Bencos x 35 g", "marca": "Bencos", "categoria": "Pasabocas", "sub": "Chicharrones", "almacenaje": "Seco", "sku": "79182224", "ean": "7709990603163", "vida": 180, "precio": 3420, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/6720a33e-791b-48a1-bf54-056174623ba7.jpg"}, {"id": 7482, "nombre": "Chicharrín Tomate - Bencos x 40 g", "marca": "Bencos", "categoria": "Pasabocas", "sub": "Chicharrones", "almacenaje": "Seco", "sku": "79182229", "ean": "7709167231564", "vida": 180, "precio": 3420, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/56d285e4-f8bf-4551-abe9-0d8ed03f2a74.jpg"}, {"id": 223, "nombre": "Chitos Zanahoria - Quinoa Club x 1 und", "marca": "Quinoa Club", "categoria": "Pasabocas", "sub": "Chitos", "almacenaje": "Seco", "sku": "89022740", "ean": "7707322030656", "vida": 180, "precio": 2880, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/Chitos_Zanahoria_-1_ud.png"}, {"id": 220, "nombre": "Chitos de Quinua - Quinoa Club x 1 und", "marca": "Quinoa Club", "categoria": "Pasabocas", "sub": "Chitos", "almacenaje": "Seco", "sku": "89020548", "ean": "7707322030649", "vida": 180, "precio": 2790, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/Chitos_de_Quinoa_-1_ud.png"}, {"id": 58, "nombre": "Crispeta Dulce Saladita - Delipop x 48 g", "marca": "Delipop", "categoria": "Pasabocas", "sub": "Crispetas", "almacenaje": "Seco", "sku": "89016114", "ean": "7709990207743", "vida": 150, "precio": 4050, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/Crispeta_Dulce_Saladita_-_48_g.png"}, {"id": 60, "nombre": "Crispeta Sal Marina - Delipop x 36 g", "marca": "Delipop", "categoria": "Pasabocas", "sub": "Crispetas", "almacenaje": "Seco", "sku": "89016138", "ean": "7709990207781", "vida": 150, "precio": 4050, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/Crispeta_Sal_Marina_-_36_g.png"}, {"id": 3201, "nombre": "Crispeta Sal Marina - Fithub x 36 g", "marca": "Fithub", "categoria": "Pasabocas", "sub": "Crispetas", "almacenaje": "Seco", "sku": "89029046", "ean": "7708580120738", "vida": 150, "precio": 3870, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89029046_xxFiu8B.png"}, {"id": 8035, "nombre": "Palomitas Popz Dulce Salado - Natif x 22 g", "marca": "Natif", "categoria": "Pasabocas", "sub": "Crispetas", "almacenaje": "Seco", "sku": "79182828", "ean": "7709608252820", "vida": 120, "precio": 4320, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/cb0b8741-8d2f-49ac-9eb3-ebded23d35b2.jpg"}, {"id": 8036, "nombre": "Palomitas Popz Queso Cheddar - Natif x 18 g", "marca": "Natif", "categoria": "Pasabocas", "sub": "Crispetas", "almacenaje": "Seco", "sku": "79182829", "ean": "7709608252813", "vida": 120, "precio": 4500, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/af06e259-a228-494d-ac32-5c125fb3bc8e.jpg"}, {"id": 8034, "nombre": "Palomitas Popz Sal - Natif x 18 g", "marca": "Natif", "categoria": "Pasabocas", "sub": "Crispetas", "almacenaje": "Seco", "sku": "79182827", "ean": "7709997781697", "vida": 120, "precio": 4050, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/5a1ab52a-a744-489c-9728-69b92de572ac.jpg"}, {"id": 7593, "nombre": "Almendras y Arándanos - Alara x 25 g", "marca": "Alara", "categoria": "Pasabocas", "sub": "Frutos secos", "almacenaje": "Seco", "sku": "79182343", "ean": "7709292970949", "vida": 720, "precio": 7730, "iva": 0, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/05b8de92-4524-4d8a-9f77-85945d26468f.jpg"}, {"id": 7594, "nombre": "Mix de Nueces - Alara x 25 g", "marca": "Alara", "categoria": "Pasabocas", "sub": "Frutos secos", "almacenaje": "Seco", "sku": "79182344", "ean": "7709292970918", "vida": 720, "precio": 7730, "iva": 0, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/5c50732a-da4a-45b1-941a-8a7352bfe94e.jpg"}, {"id": 3431, "nombre": "Papas BBQ Ahumado - Fithub x 25 g", "marca": "Fithub", "categoria": "Pasabocas", "sub": "Papas y chips", "almacenaje": "Seco", "sku": "89019375", "ean": "7709998842229", "vida": 150, "precio": 3060, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/890193.png"}, {"id": 3383, "nombre": "Papa Crema y Cebolla - Monterojo x 25 g", "marca": "Monterojo", "categoria": "Pasabocas", "sub": "Papas y chips", "almacenaje": "Seco", "sku": "89022306", "ean": "7709394437739", "vida": 120, "precio": 2970, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89022306.jpg"}, {"id": 164, "nombre": "Papas BBQ Dulce - Monterojo x 25 g", "marca": "Monterojo", "categoria": "Pasabocas", "sub": "Papas y chips", "almacenaje": "Seco", "sku": "89019986", "ean": "7709394437791", "vida": 120, "precio": 2970, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89019986.jpg"}, {"id": 155, "nombre": "Papas Lima Limón - Monterojo x 25 g", "marca": "Monterojo", "categoria": "Pasabocas", "sub": "Papas y chips", "almacenaje": "Seco", "sku": "89016176", "ean": "7709990576818", "vida": 120, "precio": 2970, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89016176.jpg"}, {"id": 157, "nombre": "Papas Sal Rosada - Monterojo x 25 g", "marca": "Monterojo", "categoria": "Pasabocas", "sub": "Papas y chips", "almacenaje": "Seco", "sku": "89016190", "ean": "7709377767013", "vida": 120, "precio": 2970, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89016190.jpg"}, {"id": 4578, "nombre": "Papas Pollo - Vitad x 24 g", "marca": "Vitad", "categoria": "Pasabocas", "sub": "Papas y chips", "almacenaje": "Seco", "sku": "79075879", "ean": "7707823641917", "vida": 360, "precio": 3150, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/79075879.jpg"}, {"id": 166, "nombre": "Maduritos - Monterojo x 30 g", "marca": "Monterojo", "categoria": "Pasabocas", "sub": "Platanitos y yuca", "almacenaje": "Seco", "sku": "89021200", "ean": "7709440091373", "vida": 120, "precio": 2700, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89021201.jpg"}, {"id": 165, "nombre": "Platanitos Lima Limón - Monterojo x 30 g", "marca": "Monterojo", "categoria": "Pasabocas", "sub": "Platanitos y yuca", "almacenaje": "Seco", "sku": "89021163", "ean": "7709263021915", "vida": 120, "precio": 2700, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89021163.jpg"}, {"id": 3317, "nombre": "Plátanos Verde - Monterojo", "marca": "Monterojo", "categoria": "Pasabocas", "sub": "Platanitos y yuca", "almacenaje": "Seco", "sku": "89019351", "ean": "7709440091304", "vida": 200, "precio": 2700, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/8904512.jpg"}, {"id": 167, "nombre": "Yucas Sal Marina - Monterojo x 25 g", "marca": "Monterojo", "categoria": "Pasabocas", "sub": "Platanitos y yuca", "almacenaje": "Seco", "sku": "89021231", "ean": "7709440091328", "vida": 120, "precio": 2700, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89021231.jpg"}, {"id": 2513, "nombre": "Rosquitas con Queso - De Chorrera x 30 g", "marca": "De Chorrera", "categoria": "Pasabocas", "sub": "Rosquitas", "almacenaje": "Seco", "sku": "79039642", "ean": "7707940224253", "vida": 30, "precio": 3690, "iva": 5, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/4_lSxasfN.png"}, {"id": 5405, "nombre": "Rosquitas de Yuca y Chía - Fithub x 20 g", "marca": "Fithub", "categoria": "Pasabocas", "sub": "Rosquitas", "almacenaje": "Seco", "sku": "79971729", "ean": "7708580120912", "vida": 365, "precio": 2250, "iva": 5, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/R1.png"}, {"id": 8601, "nombre": "Rosquita de Yuca - Piccolini x 20 g", "marca": "Piccolini", "categoria": "Pasabocas", "sub": "Rosquitas", "almacenaje": "Seco", "sku": "89100386", "ean": "7709635238637", "vida": 150, "precio": 3500, "iva": 0, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/a500725c-fc55-4983-9ae4-c9408a4e05e1.jpg"}, {"id": 222, "nombre": "Rosquitas Picante - Quinoa Club x 1 und", "marca": "Quinoa Club", "categoria": "Pasabocas", "sub": "Rosquitas", "almacenaje": "Seco", "sku": "89022726", "ean": "7707322030007", "vida": 180, "precio": 3870, "iva": 5, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/Rosquitas_Picante_x_1_ud.png"}, {"id": 221, "nombre": "Rosquitas de Quinua - Quinoa Club x 1 und", "marca": "Quinoa Club", "categoria": "Pasabocas", "sub": "Rosquitas", "almacenaje": "Seco", "sku": "89020555", "ean": "7707322030052", "vida": 180, "precio": 3870, "iva": 5, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/Rosquitas_de_Quinoa_x_1_ud.png"}, {"id": 247, "nombre": "Rosquitas de Yuca - Spiga x 1 und", "marca": "Spiga", "categoria": "Pasabocas", "sub": "Rosquitas", "almacenaje": "Seco", "sku": "89016589", "ean": "7709248488009", "vida": 90, "precio": 2700, "iva": 0, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/89016589.jpg"}, {"id": 5357, "nombre": "Choco Tabs Mini Leche - Natif x 12 g", "marca": "Natif", "categoria": "Confitería", "sub": "Chocolates", "almacenaje": "Seco", "sku": "79071424", "ean": "7709799022271", "vida": 540, "precio": 4500, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/ada34543-2171-474a-9c2b-2ccda0a363a9.jpg"}, {"id": 3728, "nombre": "Kinops Chocolate Blanco - Natif x 30 g", "marca": "Natif", "categoria": "Confitería", "sub": "Chocolates", "almacenaje": "Seco", "sku": "79060035", "ean": "7709819771431", "vida": 730, "precio": 7200, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/79060035.jpg"}, {"id": 3726, "nombre": "Kinops Chocolate Oscuro - Natif x 30 g", "marca": "Natif", "categoria": "Confitería", "sub": "Chocolates", "almacenaje": "Seco", "sku": "79060011", "ean": "7709819771493", "vida": 730, "precio": 7200, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/79060011.jpg"}, {"id": 3727, "nombre": "Kinops Chocolate de Leche - Natif x 30 g", "marca": "Natif", "categoria": "Confitería", "sub": "Chocolates", "almacenaje": "Seco", "sku": "79060028", "ean": "7709819771417", "vida": 730, "precio": 7200, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/79060028.jpg"}, {"id": 8624, "nombre": "Snack Saludable Chocolate Oscuro - Yoummy x 30 g", "marca": "Yoummy", "categoria": "Confitería", "sub": "Chocolates", "almacenaje": "Seco", "sku": "89100408", "ean": "745853988579", "vida": 365, "precio": 5490, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/b228bda7-f54b-4323-aece-7935a026ebc9.jpg"}, {"id": 8625, "nombre": "Snack Saludable Moca - Yoummy x 30 g", "marca": "Yoummy", "categoria": "Confitería", "sub": "Chocolates", "almacenaje": "Seco", "sku": "89100409", "ean": "745853988562", "vida": 365, "precio": 5490, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/e50a2a4c-865a-4e46-907f-0c721f5d7251.jpg"}, {"id": 5854, "nombre": "Gummis Sabor Frambuesa - Natif x 30 g", "marca": "Natif", "categoria": "Confitería", "sub": "Gomitas", "almacenaje": "Seco", "sku": "79180596", "ean": "7709799022288", "vida": 360, "precio": 6840, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/b96cde53-81e3-416d-980b-c1431ada2a13.jpg"}, {"id": 5853, "nombre": "Gummis Sabor Frutal - Natif x 30 g", "marca": "Natif", "categoria": "Confitería", "sub": "Gomitas", "almacenaje": "Seco", "sku": "79180595", "ean": "7709608252837", "vida": 360, "precio": 6840, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/71a668aa-4edc-4a4e-ba20-57274e6bc06e.jpg"}, {"id": 5852, "nombre": "Gummis Sabor Sandía - Natif x 30 g", "marca": "Natif", "categoria": "Confitería", "sub": "Gomitas", "almacenaje": "Seco", "sku": "79180594", "ean": "7709799022233", "vida": 360, "precio": 6840, "iva": 19, "top": false, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/f464d3bf-f836-4b92-aa5f-b22075e0da01.jpg"}, {"id": 8515, "nombre": "Barra de Proteína - Monday x 22 g", "marca": "Monday", "categoria": "Suplementos", "sub": "Barras de proteína", "almacenaje": "Seco", "sku": "89100303", "ean": "7709379664693", "vida": 365, "precio": 6210, "iva": 19, "top": true, "img": "https://dexter-media-prod-co.s3.amazonaws.com/products/e58ba28b-2569-4d8e-811d-3de548c29d04.jpg"}];
+</script>
+<script>
+{
+const CAT_ORDER=['Galletería','Pasabocas','Confitería','Suplementos'];
+const ICON={'Galletería':'🍪','Pasabocas':'🥨','Confitería':'🍫','Suplementos':'💪'};
+const EMAILS='mhermida@fithub.com.co, dvarela@fithub.com.co';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+Math.round(n).toLocaleString('es-CO');
+const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const qty={};
+let filter='Todas', term='';
+let store=null; try{store=window.localStorage}catch(e){}
+try{const saved=JSON.parse(store?.getItem('biofood-pedido')||'{}');for(const k in saved){if(PRODUCTS.some(p=>p.sku===k))qty[k]=saved[k]}}catch(e){}
+const save=()=>{try{store?.setItem('biofood-pedido',JSON.stringify(qty))}catch(e){}};
+
+const cats=CAT_ORDER.filter(c=>PRODUCTS.some(p=>p.categoria===c));
+$('s-refs').textContent=PRODUCTS.length; $('s-cats').textContent=cats.length;
+$('chips').innerHTML=['Todas',...cats].map(c=>`<button type="button" class="chip${c==='Todas'?' on':''}" data-f="${esc(c)}">${c==='Todas'?'Todas':ICON[c]+' '+esc(c)}</button>`).join('')+'<button type="button" class="chip seco on" disabled title="Todo el portafolio es de almacenamiento seco">☀️ Seco</button>';
+$('side').innerHTML='<div class="h">☀️ Seco</div>'+cats.map(c=>`<a href="#cat-${slug(c)}" data-t="cat-${slug(c)}">${ICON[c]} ${esc(c)} <span class="n">${PRODUCTS.filter(p=>p.categoria===c).length}</span></a>`).join('');
+
+function card(p){
+ const q=qty[p.sku]||'';
+ const ini=esc(p.marca);
+ return `<article class="card${q?' sel':''}" data-sku="${esc(p.sku)}" data-cat="${esc(p.categoria)}" data-s="${esc(norm([p.nombre,p.marca,p.sku,p.ean,p.sub].join(' ')))}">
+ <div class="cimg"><img src="${esc(p.img)}" alt="${esc(p.nombre)}" loading="lazy">
+  <div class="noimg"><b>${ini}</b><span>${esc(p.sub)}</span></div>
+  <div class="pill">☀️ Seco</div>${p.top?'<div class="topb">Más vendido</div>':''}</div>
+ <div class="cbody">
+  <div><div class="name">${esc(p.nombre)}</div><div class="brand">${esc(p.marca)} · ${esc(p.sub)}</div></div>
+  <div class="price"><b class="mono">${money(p.precio)}</b><span>c/u · IVA ${p.iva}% incl.</span></div>
+  <div class="codes"><span>SKU Fithub <b class="mono">${esc(p.sku)}</b></span><span>EAN <b class="mono">${esc(p.ean)}</b></span></div>
+  <div class="foot"><div class="vida">🕒 Vida útil <b>${p.vida?p.vida+' días':'por confirmar'}</b></div>
+   <div class="step"><button type="button" class="dec" aria-label="Restar">−</button><input class="qi mono" type="number" min="0" step="1" inputmode="numeric" value="${q}" placeholder="0" aria-label="Cantidad de ${esc(p.nombre)}"><button type="button" class="inc" aria-label="Sumar">+</button></div></div>
+ </div></article>`;
+}
+function render(){
+ $('content').innerHTML=cats.map(c=>{
+  const items=PRODUCTS.filter(p=>p.categoria===c);
+  const subs=[...new Set(items.map(p=>p.sub))];
+  return `<section class="sec" id="cat-${slug(c)}" data-cat="${esc(c)}"><div class="sechead"><h2>${ICON[c]} ${esc(c)}</h2><span>${items.length} referencias</span></div>`+
+   subs.map(s=>`<div class="subw"><div class="sub-t">${esc(s)}</div><div class="grid">${items.filter(p=>p.sub===s).map(card).join('')}</div></div>`).join('')+'</section>';
+ }).join('');
+}
+render();
+document.addEventListener('error',e=>{const im=e.target;if(im.tagName==='IMG'&&im.closest('.cimg')){const n=im.parentNode.querySelector('.noimg');im.remove();if(n)n.style.display='flex'}},true);
+document.querySelectorAll('.cimg img').forEach(im=>{if(im.complete&&im.naturalWidth===0)im.dispatchEvent(new Event('error'))});
+function applyFilter(){
+ const t=norm(term.trim()); let shown=0;
+ document.querySelectorAll('.card').forEach(el=>{const ok=(filter==='Todas'||el.dataset.cat===filter)&&(!t||el.dataset.s.includes(t));el.style.display=ok?'':'none';if(ok)shown++});
+ document.querySelectorAll('.subw').forEach(w=>w.style.display=[...w.querySelectorAll('.card')].some(c=>c.style.display!=='none')?'':'none');
+ document.querySelectorAll('.sec').forEach(s=>s.style.display=[...s.querySelectorAll('.card')].some(c=>c.style.display!=='none')?'':'none');
+ $('empty').style.display=shown?'none':'block';
+}
+function totals(){
+ let refs=0,units=0,total=0;
+ for(const p of PRODUCTS){const q=qty[p.sku]||0;if(q>0){refs++;units+=q;total+=q*p.precio}}
+ return {refs,units,total};
+}
+function refresh(){
+ const t=totals();
+ $('badge').textContent=t.refs;$('b-refs').textContent=t.refs;$('b-units').textContent=t.units.toLocaleString('es-CO');$('b-total').textContent=money(t.total);
+ $('d-refs').textContent=t.refs;$('d-units').textContent=t.units.toLocaleString('es-CO');$('d-total').textContent=money(t.total);
+ renderDrawer(); save();
+}
+function setQty(sku,v){
+ v=Math.max(0,Math.floor(Number(v)||0));
+ if(v)qty[sku]=v;else delete qty[sku];
+ const el=document.querySelector(`.card[data-sku="${CSS.escape(sku)}"]`);
+ if(el){el.classList.toggle('sel',v>0);const i=el.querySelector('.qi');if(document.activeElement!==i)i.value=v||''}
+ refresh();
+}
+$('content').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const cur=qty[c.dataset.sku]||0;
+ if(e.target.closest('.inc'))setQty(c.dataset.sku,cur+1);else if(e.target.closest('.dec'))setQty(c.dataset.sku,cur-1)});
+$('content').addEventListener('input',e=>{if(e.target.classList.contains('qi'))setQty(e.target.closest('.card').dataset.sku,e.target.value)});
+$('content').addEventListener('change',e=>{if(e.target.classList.contains('qi'))e.target.value=qty[e.target.closest('.card').dataset.sku]||''});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;filter=b.dataset.f;
+ document.querySelectorAll('.chip[data-f]').forEach(x=>x.classList.toggle('on',x===b));applyFilter()});
+$('q').addEventListener('input',e=>{term=e.target.value;$('sbox').classList.toggle('has',!!term);applyFilter()});
+$('qx').addEventListener('click',()=>{$('q').value='';term='';$('sbox').classList.remove('has');applyFilter();$('q').focus()});
+
+function renderDrawer(){
+ const items=PRODUCTS.filter(p=>qty[p.sku]>0);
+ $('dempty').style.display=items.length?'none':'block';
+ $('dlist').innerHTML=items.map(p=>`<div class="drow"><div><div class="n">${esc(p.nombre)}</div><div class="m">${esc(p.marca)} · SKU ${esc(p.sku)}</div><button class="rm" type="button" data-rm="${esc(p.sku)}">Quitar</button></div><div class="r mono">${qty[p.sku]} × ${money(p.precio)}<br><b>${money(qty[p.sku]*p.precio)}</b></div></div>`).join('');
+}
+$('dlist').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)setQty(b.dataset.rm,0)});
+let lastFocus=null;
+const openD=()=>{lastFocus=document.activeElement;$('ov').classList.add('show');$('dclose').focus()};
+const closeD=()=>{$('ov').classList.remove('show');lastFocus?.focus?.()};
+$('cartbtn').addEventListener('click',openD);$('b-view').addEventListener('click',openD);$('dclose').addEventListener('click',closeD);
+$('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeD()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeD();$('mov').classList.remove('show')}});
+function clearAll(){if(!totals().refs)return;for(const k in qty)delete qty[k];document.querySelectorAll('.card').forEach(c=>{c.classList.remove('sel');c.querySelector('.qi').value=''});refresh();toast('Pedido limpiado')}
+$('b-clear').addEventListener('click',clearAll);$('d-clear').addEventListener('click',clearAll);
+
+let tt;function toast(m,ms=2600){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms)}
+
+const today=new Date();const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('f-fecha').value=iso(today);
+const F=()=>({nombre:$('f-nombre').value.trim(),tel:$('f-tel').value.trim(),dest:$('f-dest').value.trim(),fecha:$('f-fecha').value,entrega:$('f-entrega').value,obs:$('f-obs').value.trim()});
+function validate(){
+ let ok=true,first=null;
+ for(const id of ['f-nombre','f-tel','f-dest']){const el=$(id),bad=!el.value.trim();el.parentNode.classList.toggle('err',bad);if(bad){ok=false;first=first||el}}
+ if(first){first.scrollIntoView({block:'center'});first.focus()}
+ return ok;
+}
+document.querySelectorAll('#form input').forEach(i=>i.addEventListener('input',()=>i.parentNode.classList.remove('err')));
+
+let dl=null;
+(async()=>{try{if(window.claude?.use)dl=await window.claude.use('downloads')}catch(e){dl=null}})();
+
+function buildBook(){
+ const f=F(),items=PRODUCTS.filter(p=>qty[p.sku]>0),t=totals();
+ const head=[['Pedido Biofood Service S.A.S. × Fithub'],['Cliente','BIOFOOD SERVICE S.A.S. – NIT 901.642.302-2'],['Quien pide',f.nombre],['Teléfono',f.tel],['Destino',f.dest],['Fecha',f.fecha],['Entrega deseada',f.entrega],['Observaciones',f.obs],[]];
+ const cols=['Nombre','Marca','Categoría','Sku Fithub','EAN','Almacenaje','Vida útil (días)','Precio unitario (IVA incl.)','Cantidad','Subtotal'];
+ const rows=items.map(p=>[p.nombre,p.marca,p.categoria+' – '+p.sub,p.sku,p.ean,p.almacenaje,p.vida??'',p.precio,qty[p.sku],p.precio*qty[p.sku]]);
+ const aoa=[...head,cols,...rows,[],['','','','','','','','Totales',t.units,t.total]];
+ const ws=XLSX.utils.aoa_to_sheet(aoa);
+ ws['!cols']=[{wch:50},{wch:16},{wch:26},{wch:12},{wch:16},{wch:11},{wch:10},{wch:14},{wch:10},{wch:14}];
+ const r0=head.length+1;
+ for(let i=0;i<rows.length;i++){for(const c of ['D','E']){const cell=ws[c+(r0+1+i)];if(cell){cell.t='s';cell.v=String(cell.v)}}
+  for(const c of ['H','J']){const cell=ws[c+(r0+1+i)];if(cell)cell.z='"$"#,##0'}}
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Pedido');
+ return {wb,f,t};
+}
+async function exportExcel(){
+ if(!totals().refs){toast('Agrega al menos un producto');return}
+ if(!validate()){toast('Completa los datos del pedido');closeD();return}
+ if(typeof XLSX==='undefined'){toast('No se pudo cargar el generador de Excel. Revisa tu conexión.');return}
+ const {wb,f,t}=buildBook();
+ const name=`Pedido_Biofood_${(f.dest||'').replace(/[^\w]+/g,'_').slice(0,30)}_${f.fecha}.xlsx`;
+ try{
+  if(dl){const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});await dl.save({filename:name,data:buf})}
+  else XLSX.writeFile(wb,name);
+ }catch(e){const c=e?.code;toast(c==='declined'?'Descarga cancelada':'No se pudo descargar el Excel aquí. Ábrelo en un navegador.');return}
+ $('m-msg').textContent=`Hola equipo Fithub,\n\nAdjunto el pedido de Biofood Service S.A.S. para ${f.dest}.\n${t.refs} referencias · ${t.units} unidades · Total ${money(t.total)} (IVA incluido).${f.entrega?'\nEntrega deseada: '+f.entrega+'.':''}\n\nQuedo atento a la confirmación.\n${f.nombre} · ${f.tel}`;
+ closeD();$('mov').classList.add('show');$('mclose').focus();
+}
+$('b-excel').addEventListener('click',exportExcel);$('d-excel').addEventListener('click',exportExcel);
+$('mclose').addEventListener('click',()=>$('mov').classList.remove('show'));
+$('mov').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;
+ try{await navigator.clipboard.writeText($(b.dataset.copy).textContent);b.textContent='Copiado';setTimeout(()=>b.textContent='Copiar',1500)}catch(err){toast('Selecciona el texto y cópialo manualmente')}});
+
+const links=[...document.querySelectorAll('.side a')];
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.dataset.t===e.target.id))},{rootMargin:'-140px 0px -60% 0px'});
+document.querySelectorAll('.sec').forEach(s=>io.observe(s));
+document.querySelectorAll('.card').forEach(c=>{if(qty[c.dataset.sku])c.classList.add('sel')});
+refresh();
+}
+</script>
+</body>
+</html>
